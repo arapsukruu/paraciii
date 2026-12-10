@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: hibrit-demo-trading
+    runtime: python
+    region: frankfurt
+    plan: free
+    buildCommand: ""
+    startCommand: "python -u server.py"
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"

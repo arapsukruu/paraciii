@@ -1,0 +1,1 @@
+# Saf Python standart kutuphanesi kullanir; ek paket gerekmez.

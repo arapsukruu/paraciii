@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Canlı Hibrit Demo Trading Motoru</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-card: #0f172a;
+      --bg-card-alt: #131d33;
+      --border: #1e293b;
+      --border-hi: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --blue: #3b82f6;
+      --blue-bg: rgba(59, 130, 246, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #111c36 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 26px 40px;
+      line-height: 1.45;
+    }
+    .container { max-width: 1380px; margin: 0 auto; }
+
+    /* Header */
+    .header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 14px; margin-bottom: 20px; padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .title-wrap { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #10b981);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 18px; color: #fff;
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.25);
+    }
+    h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+    .pulse-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+      display: inline-block; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn {
+      background: var(--bg-card-alt); color: var(--text);
+      border: 1px solid var(--border-hi); border-radius: 8px;
+      padding: 8px 13px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { background: #1e293b; border-color: #475569; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #2563eb, #1d4ed8); border-color: #3b82f6; }
+    .btn-primary:hover { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+    .btn-danger { color: #fca5a5; border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.08); }
+    .btn-danger:hover { background: rgba(239,68,68,0.18); }
+    .btn-sm { padding: 4px 9px; font-size: 11.5px; border-radius: 6px; }
+    .status-pill {
+      font-size: 12px; color: var(--muted); background: var(--bg-card);
+      border: 1px solid var(--border); padding: 7px 12px; border-radius: 8px;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px;
+    }
+    @media (max-width: 1000px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .kpi-grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px 18px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 500; display: flex; justify-content: space-between; align-items: center; }
+    .kpi-val { font-size: 26px; font-weight: 700; margin-top: 6px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12.5px; margin-top: 6px; display: flex; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; }
+
+    /* Charts & Metrics Row */
+    .mid-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-bottom: 20px; }
+    @media (max-width: 960px) { .mid-grid { grid-template-columns: 1fr; } }
+    .section-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px;
+    }
+    .section-title { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 99px;
+      font-size: 11px; font-weight: 600; letter-spacing: 0.01em;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .badge-green { background: var(--green-bg); color: var(--green); border: 1px solid rgba(16,185,129,0.28); }
+    .badge-red { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239,68,68,0.28); }
+    .badge-blue { background: var(--blue-bg); color: #60a5fa; border: 1px solid rgba(59,130,246,0.28); }
+    .badge-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(245,158,11,0.28); }
+
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .muted { color: var(--muted); }
+    .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+    /* Equity SVG */
+    .chart-box { width: 100%; height: 190px; position: relative; }
+    svg.eq-svg { width: 100%; height: 100%; overflow: visible; }
+
+    /* Capital Bars */
+    .alloc-row { margin-bottom: 14px; }
+    .alloc-meta { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 5px; }
+    .bar-track { height: 9px; background: #1e293b; border-radius: 99px; overflow: hidden; display: flex; }
+    .bar-seg-1 { background: linear-gradient(90deg, #3b82f6, #10b981); height: 100%; transition: width 0.4s ease; }
+    .bar-seg-2 { background: #334155; height: 100%; transition: width 0.4s ease; }
+    .bar-seg-3 { background: linear-gradient(90deg, #a855f7, #ec4899); height: 100%; transition: width 0.4s ease; }
+
+    .shield-box {
+      background: var(--bg-card-alt); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; margin-top: 12px; font-size: 12px;
+    }
+    .shield-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #1e293b; }
+    .shield-row:last-child { border-bottom: none; }
+
+    /* Tables */
+    .table-card { margin-bottom: 18px; overflow: hidden; padding: 0; }
+    .table-head-bar { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.2px; }
+    th {
+      text-align: left; padding: 9px 10px; font-size: 10.8px; font-weight: 600;
+      color: var(--muted); background: #0a101f; border-bottom: 1px solid var(--border);
+      text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap;
+    }
+    td { padding: 10px 10px; border-bottom: 1px solid rgba(30,41,59,0.7); white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(30, 41, 59, 0.35); }
+    .empty-row { text-align: center; color: var(--muted); padding: 24px !important; }
+
+    .mini-bar { width: 44px; height: 6px; background: #1e293b; border-radius: 99px; overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 5px; }
+    .mini-fill { height: 100%; background: var(--green); border-radius: 99px; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 24px; background: #1e293b;
+      border: 1px solid #3b82f6; color: #f8fafc; padding: 10px 16px;
+      border-radius: 10px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      opacity: 0; transform: translateY(10px); transition: all 0.25s ease; pointer-events: none; z-index: 99;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .footer-note {
+      margin-top: 12px; font-size: 12px; color: var(--muted);
+      background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 16px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="title-wrap">
+      <div class="logo">HQ</div>
+      <div>
+        <h1>Canlı Hibrit Demo Trading Motoru</h1>
+        <div class="subtitle">
+          <span class="pulse-dot"></span>
+          <span>Bybit • Gate.io • MEXC Gerçek Mainnet L2 Emir Defteri &amp; Fonlama Akışı</span>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="status-pill" id="syncStatus">Yükleniyor...</div>
+      <button class="btn btn-primary" id="btnTick" onclick="triggerTick()">↻ Şimdi Canlı Güncelle</button>
+      <button class="btn btn-danger" id="btnReset" onclick="resetDemo()">↺ Demo Hesabı Sıfırla ($10k)</button>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    <div class="card">
+      <div class="kpi-label"><span>Toplam Demo Bakiye</span><span class="badge badge-blue" id="tickBadge">Tick #0</span></div>
+      <div class="kpi-val mono" id="totEq">$10,000.00</div>
+      <div class="kpi-sub mono" id="totPnl"><span>$0.00</span><span>(0.000%)</span></div>
+    </div>
+    <div class="card">
+      <div class="kpi-label"><span>Motor 1 — Fonlama Arbitrajı (%60)</span><span class="badge badge-green" id="e1Slots">0/3 Slot</span></div>
+      <div class="kpi-val mono" id="e1Eq">$6,000.00</div>
+      <div class="kpi-sub" id="e1Proj">Beklenen akış: <b class="pos mono">+$0.00/gün</b></div>
+    </div>
+    <div class="card">
+      <div class="kpi-label"><span>Motor 2 — Donchian Trend (%40)</span><span class="badge badge-amber" id="e2Slots">0/6 Slot</span></div>
+      <div class="kpi-val mono" id="e2Eq">$4,000.00</div>
+      <div class="kpi-sub" id="e2Sub">Bybit Mid-Cap 20/10 L+S (1.5x)</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label"><span>Gerçekleşen Fonlama &amp; Komisyon</span><span class="badge badge-blue">Canlı Defter</span></div>
+      <div class="kpi-val mono" id="totFunding">$0.00</div>
+      <div class="kpi-sub mono" id="totFees">Ödenen Komisyon: -$0.00</div>
+    </div>
+  </div>
+
+  <!-- Charts + Capital Allocation -->
+  <div class="mid-grid">
+    <div class="card">
+      <div class="section-head">
+        <div class="section-title">Canlı Demo Bakiye Eğrisi (Equity Curve)</div>
+        <div class="muted mono" style="font-size:12px" id="eqRange">—</div>
+      </div>
+      <div class="chart-box" id="chartContainer"></div>
+    </div>
+    <div class="card">
+      <div class="section-head">
+        <div class="section-title">Sermaye &amp; Risk Kalkanı</div>
+        <span class="badge badge-green">Sanal Hesap</span>
+      </div>
+      <div class="alloc-row">
+        <div class="alloc-meta"><span>Motor 1 Teminat / Nakit</span><span class="mono" id="e1AllocText">$0 / $0</span></div>
+        <div class="bar-track"><div class="bar-seg-1" id="e1BarUsed" style="width:0%"></div><div class="bar-seg-2" id="e1BarFree" style="width:100%"></div></div>
+      </div>
+      <div class="alloc-row">
+        <div class="alloc-meta"><span>Motor 2 Teminat / Nakit</span><span class="mono" id="e2AllocText">$0 / $0</span></div>
+        <div class="bar-track"><div class="bar-seg-3" id="e2BarUsed" style="width:0%"></div><div class="bar-seg-2" id="e2BarFree" style="width:100%"></div></div>
+      </div>
+      <div class="shield-box">
+        <div class="shield-row"><span class="muted">E1 Kaldıraç / Sıkışma Kalkanı</span><span class="mono">2.5x / ±%15 Oto-Kapat</span></div>
+        <div class="shield-row"><span class="muted">E1 Giriş Filtresi</span><span class="mono">≥%0.30/g • Basis ≥-%0.10</span></div>
+        <div class="shield-row"><span class="muted">E2 Trend Kuralı</span><span class="mono">Donchian 20/10 • 1.5x</span></div>
+        <div class="shield-row"><span class="muted">Değerleme (MTM) Yöntemi</span><span class="mono">Gerçek Bid/Ask Kapatma</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Engine 1 Positions Table -->
+  <div class="card table-card">
+    <div class="table-head-bar">
+      <div class="section-title">
+        <span>Motor 1 — Açık Delta-Nötr Fonlama Arbitrajı Pozisyonları</span>
+        <span class="badge badge-green" id="e1ProjBadge">+$0.00/gün</span>
+      </div>
+      <span class="muted" style="font-size:12px">Her 1s / 4s / 8s fonlama saatinde gerçek tahsilat otomatik işlenir</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Coin</th>
+            <th>Long Bacak</th>
+            <th>Short Bacak</th>
+            <th>Büyüklük</th>
+            <th>Fonlama/Gün</th>
+            <th>Basis</th>
+            <th>MTM</th>
+            <th>Tahsil FR</th>
+            <th>Net K/Z</th>
+            <th>Sıkışma</th>
+            <th>Sonraki FR</th>
+            <th>İşlem</th>
+          </tr>
+        </thead>
+        <tbody id="e1Body"><tr><td colspan="12" class="empty-row">Veriler yükleniyor...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Engine 2 Positions Table -->
+  <div class="card table-card">
+    <div class="table-head-bar">
+      <div class="section-title">
+        <span>Motor 2 — Açık Mid-Cap Donchian(20/10) Trend Pozisyonları</span>
+        <span class="badge badge-amber">Bybit Futures • 1.5x</span>
+      </div>
+      <span class="muted" style="font-size:12px">20g kırılımda girer • 10g ters kanalda otomatik çıkar</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Coin</th>
+            <th>Yön</th>
+            <th>Pozisyon (USD)</th>
+            <th>Giriş Fiyatı</th>
+            <th>Canlı Fiyat</th>
+            <th>10g Stop Kanalı</th>
+            <th>Günlük Vol</th>
+            <th>Anlık MTM</th>
+            <th>Net K/Z</th>
+            <th>İşlem</th>
+          </tr>
+        </thead>
+        <tbody id="e2Body"><tr><td colspan="10" class="empty-row">Veriler yükleniyor...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Recent Trade / Funding Ledger -->
+  <div class="card table-card">
+    <div class="table-head-bar">
+      <div class="section-title">Canlı Emir &amp; Fonlama Kayıt Defteri (Son 25 İşlem)</div>
+      <span class="muted mono" style="font-size:12px">demo_trades.csv</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Zaman (UTC)</th>
+            <th>Motor</th>
+            <th>Aksiyon</th>
+            <th>Coin</th>
+            <th>Detay</th>
+            <th>Tutar (USD)</th>
+            <th>Komisyon</th>
+            <th>Gerçekleşen K/Z</th>
+          </tr>
+        </thead>
+        <tbody id="tradesBody"><tr><td colspan="8" class="empty-row">Kayıt bekleniyor...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    <b>Nasıl Okunmalı?</b> Bu demo hesap <b>gerçek mainnet L2 emir defteri</b> kullanır ve pozisyonları orta fiyattan değil anlık kapatma fiyatından (Bid/Ask) değerler. Bu nedenle açılış anında komisyon ve makas kadar ufak eksi başlar; asıl kâr, <b>fonlama saatleri geçtikçe</b> (ör. saat başı <code>IOTX</code>, 4 saatte bir <code>UMA</code> ve <code>BTW</code>) ve <b>trend günler içinde açıldıkça</b> birikir. Arka plan sunucusu her 30 saniyede bir canlı fiyatları ve fonlama tahsilatlarını otomatik günceller.
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const fmtUsd = (v, sign=false) => {
+  const n = Number(v || 0);
+  const s = Math.abs(n).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  if (sign) return (n >= 0 ? '+$' : '-$') + s;
+  return (n < 0 ? '-$' : '$') + s;
+};
+const fmtPx = (v) => {
+  const n = Number(v || 0);
+  if (n === 0) return '0';
+  if (n >= 100) return n.toFixed(2);
+  if (n >= 1) return n.toFixed(4);
+  if (n >= 0.01) return n.toFixed(5);
+  return n.toFixed(6);
+};
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+function drawChart(history, initCap) {
+  const box = document.getElementById('chartContainer');
+  if (!history || history.length < 1) {
+    box.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#64748b;font-size:13px;">Canlı veri noktaları toplanıyor...</div>';
+    return;
+  }
+  const pts = history.length === 1 ? [history[0], history[0]] : history;
+  const vals = pts.map(p => p.tot_eq);
+  let minV = Math.min(...vals, initCap);
+  let maxV = Math.max(...vals, initCap);
+  const pad = Math.max((maxV - minV) * 0.25, 2.0);
+  minV -= pad; maxV += pad;
+
+  const W = 760, H = 175, L = 62, R = 16, T = 14, B = 24;
+  const xOf = (i) => L + (i / (pts.length - 1)) * (W - L - R);
+  const yOf = (v) => T + ((maxV - v) / (maxV - minV)) * (H - T - B);
+
+  const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xOf(i).toFixed(1)},${yOf(p.tot_eq).toFixed(1)}`).join(' ');
+  const areaD = `${lineD} L${xOf(pts.length-1).toFixed(1)},${H-B} L${L},${H-B} Z`;
+  const lastV = vals[vals.length - 1];
+  const color = lastV >= initCap ? '#10b981' : '#3b82f6';
+  const yBase = yOf(initCap);
+
+  const gridTicks = [maxV, (maxV+minV)/2, minV];
+  const gridSvg = gridTicks.map(v => {
+    const y = yOf(v).toFixed(1);
+    return `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#1e293b" stroke-width="1"/>
+            <text x="${L-8}" y="${Number(y)+4}" fill="#64748b" font-size="11" text-anchor="end">$${v.toFixed(0)}</text>`;
+  }).join('');
+
+  const firstTs = pts[0].ts.slice(11, 19);
+  const lastTs = pts[pts.length-1].ts.slice(11, 19);
+  document.getElementById('eqRange').textContent = `${pts.length} canlı ölçüm (${firstTs} → ${lastTs} UTC)`;
+
+  box.innerHTML = `
+    <svg class="eq-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="eqGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${color}" stop-opacity="0.32"/>
+          <stop offset="100%" stop-color="${color}" stop-opacity="0.0"/>
+        </linearGradient>
+      </defs>
+      ${gridSvg}
+      <line x1="${L}" y1="${yBase.toFixed(1)}" x2="${W-R}" y2="${yBase.toFixed(1)}" stroke="#475569" stroke-dasharray="4 4" stroke-width="1"/>
+      <path d="${areaD}" fill="url(#eqGrad)"/>
+      <path d="${lineD}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linejoin="round"/>
+      <circle cx="${xOf(pts.length-1).toFixed(1)}" cy="${yOf(lastV).toFixed(1)}" r="4.5" fill="${color}" stroke="#070b14" stroke-width="2"/>
+      <text x="${L}" y="${H-5}" fill="#64748b" font-size="10.5">${firstTs} UTC</text>
+      <text x="${W-R}" y="${H-5}" fill="#64748b" font-size="10.5" text-anchor="end">${lastTs} UTC</text>
+    </svg>`;
+}
+
+function liveNextFunding(cycleH) {
+  const h = Math.max(1, Number(cycleH || 4));
+  const now = new Date();
+  const curMin = now.getUTCHours() * 60 + now.getUTCMinutes();
+  const stepMin = h * 60;
+  const rem = stepMin - (curMin % stepMin);
+  if (rem >= 60) return `${Math.floor(rem/60)}s ${rem%60}dk`;
+  return `${rem} dk`;
+}
+
+function render(data) {
+  const s = data.state;
+  const e1Pos = Object.entries(s.engine1_positions || {});
+  const e2Pos = Object.entries(s.engine2_positions || {});
+
+  const e1Margin = e1Pos.reduce((a, [,p]) => a + p.margin_locked_usd, 0);
+  const e1Mtm = e1Pos.reduce((a, [,p]) => a + p.mtm_pnl_usd, 0);
+  const e1Eq = s.engine1_cash + e1Margin + e1Mtm;
+
+  const e2Margin = e2Pos.reduce((a, [,p]) => a + p.margin_locked_usd, 0);
+  const e2Mtm = e2Pos.reduce((a, [,p]) => a + p.mtm_pnl_usd, 0);
+  const e2Eq = s.engine2_cash + e2Margin + e2Mtm;
+
+  const totEq = e1Eq + e2Eq;
+  const totPnl = totEq - s.initial_capital;
+  const totPct = (totPnl / s.initial_capital) * 100;
+  const totFr = (s.funding_pnl_e1 || 0) + (s.funding_pnl_e2 || 0);
+  const totFees = (s.fees_paid_e1 || 0) + (s.fees_paid_e2 || 0);
+  const projDaily = e1Pos.reduce((a, [,p]) => a + p.notional_usd * (p.live_daily_carry_pct / 100), 0);
+
+  document.getElementById('tickBadge').textContent = `Tick #${s.tick_count}`;
+  document.getElementById('totEq').textContent = fmtUsd(totEq);
+  document.getElementById('totPnl').innerHTML = `<span class="${totPnl>=0?'pos':'neg'}">${fmtUsd(totPnl, true)}</span> <span class="${totPnl>=0?'pos':'neg'}">(${totPct>=0?'+':''}${totPct.toFixed(3)}%)</span>`;
+
+  document.getElementById('e1Eq').textContent = fmtUsd(e1Eq);
+  document.getElementById('e1Slots').textContent = `${e1Pos.length}/3 Slot`;
+  document.getElementById('e1Proj').innerHTML = `Beklenen akış: <b class="pos mono">${fmtUsd(projDaily, true)}/gün</b>`;
+  document.getElementById('e1ProjBadge').textContent = `${fmtUsd(projDaily, true)}/gün`;
+
+  document.getElementById('e2Eq').textContent = fmtUsd(e2Eq);
+  document.getElementById('e2Slots').textContent = `${e2Pos.length}/6 Slot`;
+  document.getElementById('e2Sub').innerHTML = `MTM: <span class="mono ${e2Mtm>=0?'pos':'neg'}">${fmtUsd(e2Mtm, true)}</span> • Nakit: <span class="mono">${fmtUsd(s.engine2_cash)}</span>`;
+
+  document.getElementById('totFunding').textContent = fmtUsd(totFr, true);
+  document.getElementById('totFunding').className = `kpi-val mono ${totFr >= 0 ? 'pos' : 'neg'}`;
+  document.getElementById('totFees').innerHTML = `<span class="neg">Ödenen Komisyon: -${fmtUsd(totFees)}</span>`;
+
+  const e1PctUsed = Math.min(100, (e1Margin / Math.max(s.engine1_alloc, 1)) * 100);
+  document.getElementById('e1BarUsed').style.width = `${e1PctUsed.toFixed(1)}%`;
+  document.getElementById('e1BarFree').style.width = `${(100-e1PctUsed).toFixed(1)}%`;
+  document.getElementById('e1AllocText').textContent = `${fmtUsd(e1Margin)} / ${fmtUsd(s.engine1_cash)}`;
+
+  const e2PctUsed = Math.min(100, (e2Margin / Math.max(s.engine2_alloc, 1)) * 100);
+  document.getElementById('e2BarUsed').style.width = `${e2PctUsed.toFixed(1)}%`;
+  document.getElementById('e2BarFree').style.width = `${(100-e2PctUsed).toFixed(1)}%`;
+  document.getElementById('e2AllocText').textContent = `${fmtUsd(e2Margin)} / ${fmtUsd(s.engine2_cash)}`;
+
+  document.getElementById('syncStatus').textContent = data.busy
+    ? '⏳ Canlı defter taranıyor...'
+    : `Son güncelleme: ${data.last_sync_utc}`;
+
+  drawChart(s.equity_history || [], s.initial_capital);
+
+  // Render E1 Table
+  const e1Body = document.getElementById('e1Body');
+  if (e1Pos.length === 0) {
+    e1Body.innerHTML = '<tr><td colspan="12" class="empty-row">Şu an tüm kriterleri geçen açık fonlama pozisyonu yok.</td></tr>';
+  } else {
+    e1Body.innerHTML = e1Pos.map(([key, p]) => {
+      const net = p.mtm_pnl_usd + p.funding_earned_usd - p.entry_fee_usd;
+      const movePct = Math.min(100, (p.leg_move_pct / 15.0) * 100);
+      const barCol = p.leg_move_pct > 10 ? '#ef4444' : (p.leg_move_pct > 5 ? '#f59e0b' : '#10b981');
+      return `<tr>
+        <td><b>${p.base}</b></td>
+        <td><span class="badge badge-green">LONG ${p.venue_long.toUpperCase()}</span> <span class="mono muted">@${fmtPx(p.entry_long)}</span></td>
+        <td><span class="badge badge-red">SHORT ${p.venue_short.toUpperCase()}</span> <span class="mono muted">@${fmtPx(p.entry_short)}</span></td>
+        <td class="mono">${fmtUsd(p.notional_usd)}</td>
+        <td class="mono pos"><b>+${p.live_daily_carry_pct.toFixed(2)}%/gün</b></td>
+        <td class="mono ${p.entry_basis_pct>=0?'pos':'neg'}">${p.entry_basis_pct>=0?'+':''}${p.entry_basis_pct.toFixed(2)}%</td>
+        <td class="mono ${p.mtm_pnl_usd>=0?'pos':'neg'}">${fmtUsd(p.mtm_pnl_usd, true)}</td>
+        <td class="mono ${p.funding_earned_usd>=0?'pos':'neg'}">${fmtUsd(p.funding_earned_usd, true)}</td>
+        <td class="mono ${net>=0?'pos':'neg'}"><b>${fmtUsd(net, true)}</b></td>
+        <td class="mono">${p.leg_move_pct.toFixed(2)}%<span class="mini-bar"><span class="mini-fill" style="width:${movePct}%;background:${barCol}"></span></span></td>
+        <td class="muted mono">${liveNextFunding(Math.min(p.cycle_long_h || 8, p.cycle_short_h || 8))}</td>
+        <td><button class="btn btn-sm btn-danger" onclick="closePos('e1','${key}')">Kapat</button></td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Render E2 Table
+  const e2Body = document.getElementById('e2Body');
+  if (e2Pos.length === 0) {
+    e2Body.innerHTML = '<tr><td colspan="10" class="empty-row">Yeni 20 günlük kanal kırılımı bekleniyor (nakit korunuyor).</td></tr>';
+  } else {
+    e2Body.innerHTML = e2Pos.map(([base, p]) => {
+      const net = p.mtm_pnl_usd + p.funding_earned_usd - p.entry_fee_usd;
+      const isLong = p.dir === 1;
+      return `<tr>
+        <td><b>${base}</b></td>
+        <td><span class="badge ${isLong?'badge-green':'badge-red'}">${isLong?'LONG':'SHORT'}</span></td>
+        <td class="mono">${fmtUsd(p.notional_usd)}</td>
+        <td class="mono">${fmtPx(p.entry_price)}</td>
+        <td class="mono"><b>${fmtPx(p.live_price || p.entry_price)}</b></td>
+        <td class="mono muted">${fmtPx(p.stop_channel)}</td>
+        <td class="mono">${p.daily_vol_pct.toFixed(1)}%</td>
+        <td class="mono ${p.mtm_pnl_usd>=0?'pos':'neg'}">${fmtUsd(p.mtm_pnl_usd, true)}</td>
+        <td class="mono ${net>=0?'pos':'neg'}"><b>${fmtUsd(net, true)}</b></td>
+        <td><button class="btn btn-sm btn-danger" onclick="closePos('e2','${base}')">Kapat</button></td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Render Trades Ledger
+  const tBody = document.getElementById('tradesBody');
+  const trades = data.trades || [];
+  if (trades.length === 0) {
+    tBody.innerHTML = '<tr><td colspan="8" class="empty-row">Henüz işlem kaydı yok.</td></tr>';
+  } else {
+    tBody.innerHTML = trades.map(t => {
+      const rp = Number(t.realized_pnl_usd || 0);
+      const actBadge = t.action.includes('OPEN') ? 'badge-blue' : (t.action === 'FUNDING' ? 'badge-green' : 'badge-amber');
+      return `<tr>
+        <td class="mono muted">${t.timestamp_utc}</td>
+        <td>${t.engine}</td>
+        <td><span class="badge ${actBadge}">${t.action}</span></td>
+        <td><b>${t.symbol}</b></td>
+        <td class="muted" style="white-space:normal;max-width:360px">${t.details}</td>
+        <td class="mono">${fmtUsd(t.notional_usd)}</td>
+        <td class="mono neg">-${fmtUsd(t.fee_usd)}</td>
+        <td class="mono ${rp>0?'pos':(rp<0?'neg':'muted')}">${rp !== 0 ? fmtUsd(rp, true) : '—'}</td>
+      </tr>`;
+    }).join('');
+  }
+}
+
+async function loadState() {
+  try {
+    const r = await fetch('/api/state');
+    const data = await r.json();
+    render(data);
+  } catch (e) {
+    document.getElementById('syncStatus').textContent = 'Bağlantı bekleniyor...';
+  }
+}
+
+async function triggerTick() {
+  const btn = document.getElementById('btnTick');
+  btn.disabled = true;
+  showToast('Canlı emir defterleri ve fonlamalar taranıyor...');
+  try {
+    const r = await fetch('/api/tick', { method: 'POST' });
+    const data = await r.json();
+    render(data);
+    showToast('Canlı güncelleme tamamlandı!');
+  } catch (e) {
+    showToast('Güncelleme hatası: ' + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function resetDemo() {
+  if (!confirm('Demo hesabı $10,000 ile sıfırlayıp canlı sinyallerle yeniden başlatmak istiyor musunuz?')) return;
+  showToast('Demo hesap sıfırlanıyor...');
+  const r = await fetch('/api/reset', { method: 'POST' });
+  const data = await r.json();
+  render(data);
+  showToast('Demo hesap $10,000 ile sıfırlandı ve canlı tarandı!');
+}
+
+async function closePos(engine, key) {
+  showToast(`${key} canlı emir defterinden kapatılıyor...`);
+  const r = await fetch('/api/close', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ engine, key })
+  });
+  const data = await r.json();
+  render(data);
+  showToast(`${key} kapatıldı!`);
+}
+
+loadState();
+setInterval(loadState, 10000);
+</script>
+</body>
+</html>
